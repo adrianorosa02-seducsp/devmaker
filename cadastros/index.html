@@ -94,6 +94,36 @@
           </a>
         </li>
 
+        <!-- MÓDULO 3: INVENTÁRIO & AUDITORIA -->
+        <li class="nav-category-header">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Inventário &amp; Auditoria</span>
+        </li>
+        <li>
+          <a href="#" data-url="inventario_equipamentos.html" class="sidebar-nav-item sub-item spa-link">
+            <div class="nav-link-content">
+              <i class="fa-solid fa-laptop-code nav-icon"></i>
+              <span>Equipamentos &amp; QR</span>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-url="inventario_auditoria.html" class="sidebar-nav-item sub-item spa-link">
+            <div class="nav-link-content">
+              <i class="fa-solid fa-qrcode nav-icon" style="color: #16a34a;"></i>
+              <span>Auditoria Diária</span>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a href="#" data-url="inventario_emprestimos.html" class="sidebar-nav-item sub-item spa-link">
+            <div class="nav-link-content">
+              <i class="fa-solid fa-file-signature nav-icon" style="color: #2563eb;"></i>
+              <span>Empréstimos &amp; Termos</span>
+            </div>
+          </a>
+        </li>
+
         <!-- MÓDULO 5: CONFIGURAÇÕES -->
         <li class="nav-category-header">
           <i class="fa-solid fa-gear"></i>
@@ -131,12 +161,41 @@
           <div id="envBadge" class="env-badge prod">
             <i class="fa-solid fa-circle-nodes"></i> API: GEDUC Produção
           </div>
-          <div class="user-profile" title="Perfil do Usuário">
-            <div class="avatar-circle">AJ</div>
-            <div class="user-details">
-              <span class="user-name">Adriano Justino Rosa</span>
-              <span class="user-role">Administrador / Professor</span>
-              <span class="user-school">Antonio Reginato Prof</span>
+          <div class="user-profile-wrapper" style="position:relative;">
+            <div class="user-profile" id="userProfileTrigger" title="Trocar Perfil e Escola" style="cursor:pointer;">
+              <div class="avatar-circle">AJ</div>
+              <div class="user-details">
+                <span class="user-name">Adriano Justino Rosa</span>
+                <span class="user-role" id="headerUserRole">Administrador / Professor</span>
+                <span class="user-school" id="headerUserSchool">EE Antonio Reginato Prof</span>
+              </div>
+              <i class="fa-solid fa-chevron-down" style="font-size:0.75rem; color:#64748b; margin-left:4px;"></i>
+            </div>
+
+            <!-- Popover Trocar Perfil e Escola -->
+            <div id="userProfileDropdown" style="display:none; position:absolute; right:0; top:calc(100% + 10px); width:320px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; box-shadow:0 15px 30px rgba(15,23,42,0.14); padding:18px; z-index:9999;">
+              <div style="text-align:center; font-weight:700; color:#1e293b; font-size:0.95rem; letter-spacing:0.5px; margin-bottom:14px;">
+                TROCAR PERFIL E ESCOLA
+              </div>
+              <div style="margin-bottom:12px;">
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:#475569; margin-bottom:4px;">Perfil</label>
+                <select id="headerPerfilSelect" style="width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.9rem; background:#fff;">
+                  <option value="Administrador / Professor">Administrador / Professor</option>
+                  <option value="Professor">Professor</option>
+                  <option value="Gestão / Auditor">Gestão / Auditor</option>
+                </select>
+              </div>
+              <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:0.8rem; font-weight:600; color:#475569; margin-bottom:4px;">Escola</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <select id="headerEscolaSelect" style="flex:1; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.9rem; background:#fff; min-width:0;">
+                    <option value="c83b5925-3c67-43d7-8ccf-7b72ff4dd479">EE Antonio Reginato Prof</option>
+                  </select>
+                  <button type="button" id="btnConfirmarEscolaPerfil" style="background:#2563eb; color:#fff; border:none; border-radius:999px; width:38px; height:38px; font-weight:700; cursor:pointer; flex-shrink:0;">
+                    Ok
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -154,6 +213,7 @@
   </div>
 
   <!-- Scripts Globais do Sistema -->
+  <script src="inventario_api.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

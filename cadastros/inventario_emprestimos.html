@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventário - Empréstimos e Termos Online</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="content-canvas">
+    <style>
+      .emp-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      .emp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 12px;
+      }
+      .emp-input, .emp-select, .emp-textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 0.92rem;
+        background: #fff;
+      }
+      .emp-field label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 4px;
+      }
+      .emp-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 9px 15px;
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .emp-btn-primary { background: #2563eb; color: #fff; }
+      .emp-btn-success { background: #16a34a; color: #fff; }
+      .emp-btn-secondary { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
+      .emp-btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+      .emp-equip-picker {
+        max-height: 220px;
+        overflow-y: auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px;
+        background: #f8fafc;
+      }
+      .emp-equip-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 10px;
+        border-radius: 6px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      .emp-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .emp-badge.wait { background: #fef3c7; color: #92400e; }
+      .emp-badge.active { background: #dbeafe; color: #1e40af; }
+      .emp-badge.done { background: #dcfce7; color: #166534; }
+      .emp-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 16px;
+      }
+      .emp-modal-backdrop.open { display: flex; }
+      .emp-modal {
+        background: #fff;
+        border-radius: 14px;
+        max-width: 620px;
+        width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 22px;
+      }
+    </style>
+
+    <div class="breadcrumb">
+      <span>Inventário &amp; Auditoria</span>
+      <i class="fa-solid fa-chevron-right"></i>
+      <span class="current">Solicitações &amp; Termos Online</span>
+    </div>
+
+    <div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div>
+        <div class="page-title-row">
+          <i class="fa-solid fa-file-signature"></i>
+          <h1>Empréstimos, Eventos e Termos Online</h1>
+        </div>
+        <p style="color:#64748b; margin-top:4px;">Emita termos com múltiplos equipamentos e assinatura digital via Google Workspace SEDUC.</p>
+      </div>
+      <button id="btnNovoTermoToggle" class="emp-btn emp-btn-primary">
+        <i class="fa-solid fa-plus"></i> Nova Solicitação / Termo
+      </button>
+    </div>
+
+    <div id="empAlertContainer" style="margin-bottom:14px;"></div>
+
+    <!-- Formulário Nova Solicitação -->
+    <div id="empFormCard" class="emp-card" style="display:none;">
+      <h3 style="margin:0 0 14px 0;"><i class="fa-solid fa-file-circle-plus"></i> Emitir Novo Termo de Responsabilidade</h3>
+      <form id="formNovoTermo">
+        <div class="emp-grid">
+          <div class="emp-field">
+            <label>Finalidade *</label>
+            <select id="termFinalidade" class="emp-select" required>
+              <option value="OT">OT (Orientação Técnica)</option>
+              <option value="Evento">Evento Escolar</option>
+              <option value="Aula">Uso em Aula / Professor</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="emp-field">
+            <label>Local de Destino *</label>
+            <input type="text" id="termDestino" class="emp-input" required placeholder="Ex: Sala de OT / Auditório">
+          </div>
+          <div class="emp-field">
+            <label>Responsável (Nome) *</label>
+            <input type="text" id="termRespNome" class="emp-input" required placeholder="Ex: Prof. Maria Silva">
+          </div>
+          <div class="emp-field">
+            <label>E-mail Institucional (@prof... / @servidor...) *</label>
+            <input type="email" id="termRespEmail" class="emp-input" required placeholder="nome@prof.educacao.sp.gov.br">
+          </div>
+          <div class="emp-field">
+            <label>Data/Hora Retirada *</label>
+            <input type="datetime-local" id="termDataRetirada" class="emp-input" required>
+          </div>
+          <div class="emp-field">
+            <label>Previsão de Devolução *</label>
+            <input type="datetime-local" id="termDataDevolucao" class="emp-input" required>
+          </div>
+        </div>
+
+        <div class="emp-field" style="margin-top:12px;">
+          <label>Descrição / Observação da Solicitação</label>
+          <input type="text" id="termDescricao" class="emp-input" placeholder="Ex: Formação de professores - 10 notebooks">
+        </div>
+
+        <div style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="font-size:0.84rem; font-weight:600; color:#334155;">
+              Selecionar Equipamentos Disponíveis (<span id="empQtdSelecionados">0</span> selecionado(s))
+            </label>
+            <input type="text" id="empBuscaDisp" class="emp-input" style="max-width:240px; padding:6px 10px;" placeholder="Filtrar disponíveis...">
+          </div>
+          <div id="empEquipPicker" class="emp-equip-picker"></div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" id="btnCancelarNovoTermo" class="emp-btn emp-btn-secondary">Cancelar</button>
+          <button type="submit" class="emp-btn emp-btn-success"><i class="fa-solid fa-paper-plane"></i> Gerar Termo Online</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Lista de Termos -->
+    <div class="emp-card">
+      <h3 style="margin:0 0 12px 0;"><i class="fa-solid fa-clock-rotate-left"></i> Termos Emitidos &amp; Rastreabilidade</h3>
+      <div id="listaTermosContainer">Carregando...</div>
+    </div>
+
+    <!-- Modal Devolução -->
+    <div id="devolucaoModal" class="emp-modal-backdrop">
+      <div class="emp-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;">Registrar Devolução</h3>
+          <button type="button" id="btnFecharDevModal" class="emp-btn emp-btn-secondary emp-btn-sm"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p id="devSubtitulo" style="font-size:0.88rem; color:#475569;"></p>
+        <div id="devListaItens" style="margin:12px 0;"></div>
+        <div class="emp-field">
+          <label>Observação da Devolução</label>
+          <input type="text" id="devObservacao" class="emp-input" placeholder="Ex: Devolvido em perfeito estado">
+        </div>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" id="btnCancelarDev" class="emp-btn emp-btn-secondary">Cancelar</button>
+          <button type="button" id="btnConfirmarDev" class="emp-btn emp-btn-success"><i class="fa-solid fa-check"></i> Confirmar Devolução</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="inventario_emprestimos.js"></script>
+  </div>
+</body>
+</html>

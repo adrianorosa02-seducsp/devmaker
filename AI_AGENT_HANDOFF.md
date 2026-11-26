@@ -16,6 +16,14 @@
 2. **Sincronizar a Grade Novamente**: No Frontend (`cadastros/index.html`), acessar a aba "Importação de Grade" e clicar no botão **Sincronizar**. O novo backend extrairá o PDF por completo e populará o banco com as turmas da Tarde e da Noite.
 3. **Validar Painel**: Acessar o Painel de Aulas e verificar se os dados de todos os períodos estão sendo listados corretamente com a nova rolagem automática.
 
+## 4. Novo Módulo Planejado: Inventário, Auditoria Diária e Termos Online
+- **Especificação completa**: Documentada em [inventario/ARQUITETURA_INVENTARIO.md](inventario/ARQUITETURA_INVENTARIO.md).
+- **Decisões alinhadas**:
+  - **Front-end**: Novo módulo dentro da SPA `cadastros/` consumindo a API FastAPI (`geduc.inetz.com.br`).
+  - **Auditoria Diária (Mobile + QR Code)**: Auditor filtra por local/tipo; itens com `auditar_diario = true` são carregados em duas seções separadas (**Pendentes de bipagem** vs. **Em uso externo/alocados por solicitação**). A cada QR Code lido, o item é marcado como OK e removido da lista de pendentes; se restarem itens ao finalizar, gera-se o **Termo de Ocorrência**.
+  - **Termos Online (1:N)**: Um termo pode conter múltiplos equipamentos (OT, Eventos, Aulas).
+  - **Assinatura Digital**: Autenticação via Google Workspace SEDUC (`@prof.educacao.sp.gov.br` e `@servidor.educacao.sp.gov.br`) utilizando o Google Client ID já configurado.
+
 ## Dicas para o próximo Agente
 - O usuário está desenvolvendo o Front-end e testa na porta `3000` via Python Simple HTTP Server.
 - Se ocorrer erro de CORS, certifique-se de instruir o usuário a bater no endpoint via `localhost:3000`, não acessando via "file:///".

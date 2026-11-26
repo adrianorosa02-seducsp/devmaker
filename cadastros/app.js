@@ -214,8 +214,87 @@ window.EscolaSPA = {
   }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   if (document.getElementById('spa-canvas')) {
     window.EscolaSPA.inicializarRouter();
   }
+  await inicializarSeletorEscolaHeader();
+
+  // Deep-link para abrir módulo específico (ex: QR Code da Auditoria no celular)
+  const params = new URLSearchParams(window.location.search);
+  const modulo = params.get('modulo');
+  if (modulo && document.getElementById('spa-canvas')) {
+    const linkAlvo = document.querySelector(`.spa-link[data-url="${modulo}"]`);
+    window.EscolaSPA.carregarPagina(modulo, linkAlvo);
+  }
 });
+
+async function inicializarSeletorEscolaHeader() {
+  const trigger = document.getElementById('userProfileTrigger');
+  const dropdown = document.getElementById('userProfileDropdown');
+  const selEscola = document.getElementById('headerEscolaSelect');
+  const selPerfil = document.getElementById('headerPerfilSelect');
+  const btnOk = document.getElementById('btnConfirmarEscolaPerfil');
+  const lblEscola = document.getElementById('headerUserSchool');
+  const lblPerfil = document.getElementById('headerUserRole');
+
+  if (!trigger || !dropdown || !selEscola || !btnOk) return;
+
+  // Restaura perfil salvo
+  const perfilSalvo = localStorage.getItem('escola_perfil_atual');
+  if (perfilSalvo && selPerfil) {
+    selPerfil.value = perfilSalvo;
+    if (lblPerfil) lblPerfil.textContent = perfilSalvo;
+  }
+
+  // Carrega lista de escolas (tenta API/InventarioAPI e mantém fallback)
+  let escolas = [
+    { id: 'c83b5925-3c67-43d7-8ccf-7b72ff4dd479', nome: 'EE Antonio Reginato Prof' },
+    { id: 'afee7de7-12e8-449b-97cc-e1dd111eed3d', nome: 'EE Amilcare Mattei' }
+  ];
+
+  if (window.InventarioAPI && typeof window.InventarioAPI.listarEscolas === 'function') {
+    try {
+      const lista = await window.InventarioAPI.listarEscolas();
+      if (Array.isArray(lista) && lista.length > 0) escolas = lista;
+    } catch { /* fallback */ }
+  }
+
+  selEscola.innerHTML = escolas.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+  const urlEscolaId = new URLSearchParams(window.location.search).get('escola_id');
+  const escolaAtualId = urlEscolaId || localStorage.getItem('inventario_escola_id') || escolas[0].id;
+  const escolaObj = escolas.find(e => e.id === escolaAtualId) || escolas[0];
+  selEscola.value = escolaObj.id;
+  if (lblEscola) lblEscola.textContent = escolaObj.nome;
+  if (window.InventarioAPI) window.InventarioAPI.setEscolaAtual(escolaObj.id);
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+  });
+
+  dropdown.addEventListener('click', (e) => e.stopPropagation());
+
+  document.addEventListener('click', () => {
+    dropdown.style.display = 'none';
+  });
+
+  btnOk.addEventListener('click', () => {
+    const novaEscolaId = selEscola.value;
+    const novaEscolaNome = selEscola.options[selEscola.selectedIndex]?.textContent || '';
+    const novoPerfil = selPerfil ? selPerfil.value : 'Professor';
+
+    if (lblEscola) lblEscola.textContent = novaEscolaNome;
+    if (lblPerfil) lblPerfil.textContent = novoPerfil;
+    localStorage.setItem('escola_perfil_atual', novoPerfil);
+
+    if (window.InventarioAPI) {
+      window.InventarioAPI.setEscolaAtual(novaEscolaId);
+    }
+
+    dropdown.style.display = 'none';
+    window.dispatchEvent(new CustomEvent('escolaAlterada', {
+      detail: { escola_id: novaEscolaId, escola_nome: novaEscolaNome, perfil: novoPerfil }
+    }));
+  });
+}

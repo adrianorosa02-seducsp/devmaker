@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventário - Auditoria Diária</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="content-canvas">
+    <style>
+      .aud-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 18px;
+      }
+      .aud-grid-setup {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        align-items: end;
+      }
+      .aud-input, .aud-select, .aud-textarea {
+        width: 100%;
+        padding: 11px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        background: #fff;
+      }
+      .aud-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 11px 16px;
+        font-weight: 600;
+        font-size: 0.92rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .aud-btn-primary { background: #2563eb; color: #fff; }
+      .aud-btn-success { background: #16a34a; color: #fff; }
+      .aud-btn-danger { background: #dc2626; color: #fff; }
+      .aud-btn-secondary { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
+      .aud-scanner-box {
+        background: #0f172a;
+        border-radius: 12px;
+        padding: 14px;
+        color: #fff;
+        margin-bottom: 16px;
+      }
+      #qrReaderContainer {
+        width: 100%;
+        max-width: 420px;
+        margin: 10px auto 0 auto;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .aud-progress-bar {
+        background: #e2e8f0;
+        border-radius: 999px;
+        height: 12px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      .aud-progress-fill {
+        background: #16a34a;
+        height: 100%;
+        width: 0%;
+        transition: width 0.25s ease;
+      }
+      .aud-item-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        background: #fff;
+      }
+      .aud-item-row.emprestado {
+        background: #fffbeb;
+        border-color: #fde68a;
+      }
+      .aud-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .aud-tag.pending { background: #fee2e2; color: #991b1b; }
+      .aud-tag.loan { background: #fef3c7; color: #92400e; }
+      .aud-tag.ok { background: #dcfce7; color: #166534; }
+      .aud-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 16px;
+      }
+      .aud-modal-backdrop.open { display: flex; }
+      .aud-modal {
+        background: #fff;
+        border-radius: 14px;
+        max-width: 580px;
+        width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 22px;
+      }
+    </style>
+
+    <div class="breadcrumb">
+      <span>Inventário &amp; Auditoria</span>
+      <i class="fa-solid fa-chevron-right"></i>
+      <span class="current">Auditoria Diária (QR Code)</span>
+    </div>
+
+    <div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div>
+        <div class="page-title-row">
+          <i class="fa-solid fa-qrcode"></i>
+          <h1>Auditoria Diária de Equipamentos</h1>
+        </div>
+        <p style="color:#64748b; margin-top:4px;">Selecione o local/tipo, leia os QR Codes 1 a 1 e finalize a conferência do dia.</p>
+      </div>
+      <button id="btnAbrirQrCelular" class="aud-btn aud-btn-secondary">
+        <i class="fa-solid fa-mobile-screen-button"></i> Abrir no Celular (QR Code)
+      </button>
+    </div>
+
+    <!-- Card QR Code Acesso Mobile -->
+    <div id="audQrMobileCard" class="aud-card" style="display:block; background:#f8fafc; border-color:#bfdbfe;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:20px;">
+        <div id="audQrMobileBox" style="background:#fff; padding:10px; border-radius:10px; border:1px solid #cbd5e1;"></div>
+        <div style="flex:1; min-width:220px;">
+          <h3 style="margin:0 0 6px 0; color:#1e40af; font-size:1rem;">
+            <i class="fa-solid fa-mobile-screen"></i> Escaneie com a câmera do celular
+          </h3>
+          <p style="margin:0 0 10px 0; font-size:0.86rem; color:#475569;">
+            O link abre diretamente o módulo de <strong>Auditoria Diária</strong> já apontado para a escola e filtros selecionados.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="text" id="audQrMobileUrl" class="aud-input" readonly style="flex:1; min-width:200px; font-size:0.8rem; background:#fff;">
+            <button type="button" id="btnCopiarUrlMobile" class="aud-btn aud-btn-primary" style="padding:9px 14px; font-size:0.84rem;">
+              <i class="fa-solid fa-copy"></i> Copiar Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="audAlertContainer" style="margin-bottom:14px;"></div>
+
+    <!-- Setup da Auditoria -->
+    <div id="audSetupCard" class="aud-card">
+      <h3 style="margin:0 0 12px 0; font-size:1.05rem;"><i class="fa-solid fa-sliders"></i> 1. Configurar Auditoria</h3>
+      <div class="aud-grid-setup">
+        <div>
+          <label style="font-size:0.82rem; font-weight:600; color:#334155;">Local Padrão</label>
+          <select id="audFiltroLocal" class="aud-select">
+            <option value="">Todos os Locais</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.82rem; font-weight:600; color:#334155;">Tipo de Equipamento</label>
+          <select id="audFiltroTipo" class="aud-select">
+            <option value="">Todos os Tipos</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.82rem; font-weight:600; color:#334155;">Auditor Responsável</label>
+          <input type="text" id="audNomeAuditor" class="aud-input" value="Adriano Justino Rosa">
+        </div>
+        <div>
+          <button id="btnIniciarAuditoria" class="aud-btn aud-btn-primary" style="width:100%;">
+            <i class="fa-solid fa-play"></i> Iniciar Auditoria
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Área Ativa de Auditoria -->
+    <div id="audAtivaSection" style="display:none;">
+      <div class="aud-scanner-box">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <strong><i class="fa-solid fa-camera"></i> Leitor de QR Code</strong>
+            <div style="font-size:0.82rem; color:#cbd5e1;">Aponte a câmera para a etiqueta (SN) ou digite manualmente abaixo.</div>
+          </div>
+          <button id="btnToggleCamera" class="aud-btn aud-btn-primary">
+            <i class="fa-solid fa-video"></i> Abrir Câmera
+          </button>
+        </div>
+        <div id="qrReaderContainer" style="display:none;"></div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <input type="text" id="audInputManual" class="aud-input" placeholder="Digitar SN ou Nº (ex: 5A526QK3J ou 01)">
+          <button id="btnConfirmarManual" class="aud-btn aud-btn-success">
+            <i class="fa-solid fa-check"></i> Bipar
+          </button>
+        </div>
+      </div>
+
+      <!-- Progresso -->
+      <div class="aud-card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <strong id="audResumoTexto">0 de 0 conferidos</strong>
+            <span id="audUltimoBip" style="margin-left:10px; font-size:0.85rem; color:#16a34a;"></span>
+          </div>
+          <button id="btnFinalizarAuditoria" class="aud-btn aud-btn-success">
+            <i class="fa-solid fa-flag-checkered"></i> Finalizar Auditoria
+          </button>
+        </div>
+        <div class="aud-progress-bar">
+          <div id="audProgressFill" class="aud-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Seção 1: Pendentes de Bipagem -->
+      <div class="aud-card">
+        <h3 style="margin:0 0 12px 0; color:#991b1b;">
+          <i class="fa-solid fa-list-check"></i> Pendentes de Conferência Física (<span id="countPendentes">0</span>)
+        </h3>
+        <div id="listaPendentesContainer"></div>
+      </div>
+
+      <!-- Seção 2: Separada para Emprestados / Alocados -->
+      <div class="aud-card" style="border-color:#fde68a; background:#fffdf5;">
+        <h3 style="margin:0 0 6px 0; color:#92400e;">
+          <i class="fa-solid fa-right-left"></i> Em Uso Externo / Alocados por Solicitação (<span id="countEmprestados">0</span>)
+        </h3>
+        <p style="font-size:0.84rem; color:#78350f; margin:0 0 12px 0;">
+          Estes itens possuem termo ativo e <strong>não precisam ser bipados</strong> fisicamente neste local.
+        </p>
+        <div id="listaEmprestadosContainer"></div>
+      </div>
+    </div>
+
+    <!-- Histórico de Ocorrências -->
+    <div class="aud-card">
+      <h3 style="margin:0 0 12px 0;"><i class="fa-solid fa-triangle-exclamation" style="color:#dc2626;"></i> Termos de Ocorrência Gerados</h3>
+      <div id="listaOcorrenciasContainer" style="color:#64748b; font-size:0.9rem;">Carregando...</div>
+    </div>
+
+    <!-- Modal Termo de Ocorrência -->
+    <div id="ocorrenciaModal" class="aud-modal-backdrop">
+      <div class="aud-modal">
+        <h3 style="margin:0 0 8px 0; color:#dc2626;">
+          <i class="fa-solid fa-triangle-exclamation"></i> Itens Faltantes Detectados!
+        </h3>
+        <p style="font-size:0.9rem; color:#475569;">
+          Restam <strong id="ocoQtdFaltante">0</strong> equipamento(s) não conferido(s) na lista. Ao confirmar, será emitido um <strong>Termo de Ocorrência</strong> oficial.
+        </p>
+        <div id="ocoListaFaltantes" style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px; margin-bottom:12px; font-size:0.86rem;"></div>
+        <label style="font-size:0.84rem; font-weight:600; color:#334155;">Observação / Justificativa</label>
+        <textarea id="ocoObservacao" class="aud-textarea" rows="3" placeholder="Descreva o ocorrido (ex: equipamento não estava no armário na conferência das 07h30)..."></textarea>
+        <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" id="btnCancelarOcorrencia" class="aud-btn aud-btn-secondary">Voltar e Bipar</button>
+          <button type="button" id="btnConfirmarOcorrencia" class="aud-btn aud-btn-danger">
+            <i class="fa-solid fa-file-circle-exclamation"></i> Gerar Termo de Ocorrência
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="inventario_auditoria.js"></script>
+  </div>
+</body>
+</html>
