@@ -314,6 +314,34 @@ window.InventarioAPI = (function () {
     return { inseridos, atualizados };
   }
 
+  async function excluirEquipamento(id) {
+    if (!isMockMode()) {
+      return requestAPI(`/inventario/equipamentos/${id}`, { method: 'DELETE' });
+    }
+    const db = loadDB();
+    const antes = db.equipamentos.length;
+    db.equipamentos = db.equipamentos.filter(e => e.id !== id);
+    if (db.equipamentos.length === antes) throw new Error('Equipamento não encontrado.');
+    saveDB(db);
+    return { excluidos: 1 };
+  }
+
+  async function excluirEquipamentosLote(ids) {
+    if (!ids || ids.length === 0) return { excluidos: 0 };
+    if (!isMockMode()) {
+      return requestAPI('/inventario/equipamentos/excluir-lote', {
+        method: 'POST',
+        body: JSON.stringify({ escola_id: getEscolaAtual(), ids })
+      });
+    }
+    const db = loadDB();
+    const setIds = new Set(ids);
+    const antes = db.equipamentos.length;
+    db.equipamentos = db.equipamentos.filter(e => !setIds.has(e.id));
+    saveDB(db);
+    return { excluidos: antes - db.equipamentos.length };
+  }
+
   // =========================================================================
   // AUDITORIA DIÁRIA
   // =========================================================================
@@ -731,6 +759,8 @@ window.InventarioAPI = (function () {
     listarEquipamentos,
     salvarEquipamento,
     importarEquipamentosLote,
+    excluirEquipamento,
+    excluirEquipamentosLote,
     iniciarAuditoria,
     conferirItemAuditoria,
     finalizarAuditoria,

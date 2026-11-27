@@ -129,6 +129,8 @@ O módulo será integrado à sidebar de `cadastros/index.html` sob a categoria *
   - `POST /inventario/equipamentos`
   - `POST /inventario/equipamentos/importar` (lote CSV/JSON)
   - `PUT /inventario/equipamentos/{id}`
+  - `DELETE /inventario/equipamentos/{id}`
+  - `POST /inventario/equipamentos/excluir-lote`
 - **Auditoria Diária**
   - `POST /inventario/auditorias/iniciar` (recebe `escola_id`, `local`, `tipo`, `auditor`; retorna `auditoria_id`, lista `pendentes` e lista separada `emprestados`)
   - `POST /inventario/auditorias/{auditoria_id}/conferir` (recebe `sn`; valida se pertence à auditoria, marca `ok` e retorna o item confirmado)

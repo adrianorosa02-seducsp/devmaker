@@ -8,8 +8,12 @@
 
   let todosEquipamentos = [];
   let filtrados = [];
+  let selecionadosEq = new Set();
 
   const elTbody = document.getElementById('tabelaEquipamentosBody');
+  const elChkTodos = document.getElementById('chkSelecionarTodosEq');
+  const elBtnExcluirLote = document.getElementById('btnExcluirSelecionados');
+  const elCountSel = document.getElementById('countSelecionadosEq');
   const elFiltroBusca = document.getElementById('filtroBusca');
   const elFiltroLocal = document.getElementById('filtroLocal');
   const elFiltroAuditar = document.getElementById('filtroAuditar');
@@ -113,9 +117,15 @@
     renderizarTabela();
   }
 
+  function atualizarBotaoExcluirLote() {
+    elCountSel.textContent = selecionadosEq.size;
+    elBtnExcluirLote.style.display = selecionadosEq.size > 0 ? 'inline-flex' : 'none';
+  }
+
   function renderizarTabela() {
     if (filtrados.length === 0) {
-      elTbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#64748b;">Nenhum equipamento encontrado.</td></tr>';
+      elTbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#64748b;">Nenhum equipamento encontrado.</td></tr>';
+      if (elChkTodos) elChkTodos.checked = false;
       return;
     }
 
@@ -130,8 +140,11 @@
         ? '<span class="inv-badge info">Sim (Diário)</span>'
         : '<span class="inv-badge muted">Não</span>';
 
+      const checked = selecionadosEq.has(eq.id) ? 'checked' : '';
+
       return `
         <tr>
+          <td><input type="checkbox" class="chk-eq-row" data-id="${eq.id}" ${checked}></td>
           <td><strong>${eq.numero || '-'}</strong></td>
           <td><code>${eq.sn}</code></td>
           <td>${eq.tipo}</td>
@@ -147,10 +160,28 @@
             <button class="inv-btn inv-btn-secondary inv-btn-sm btn-qr-eq" data-id="${eq.id}" title="Ver QR Code">
               <i class="fa-solid fa-qrcode"></i>
             </button>
+            <button class="inv-btn inv-btn-danger inv-btn-sm btn-excluir-eq" data-id="${eq.id}" data-sn="${eq.sn}" title="Excluir">
+              <i class="fa-solid fa-trash"></i>
+            </button>
           </td>
         </tr>
       `;
     }).join('');
+
+    if (elChkTodos) {
+      elChkTodos.checked = filtrados.length > 0 && filtrados.every(eq => selecionadosEq.has(eq.id));
+    }
+
+    elTbody.querySelectorAll('.chk-eq-row').forEach(chk => {
+      chk.addEventListener('change', () => {
+        if (chk.checked) selecionadosEq.add(chk.dataset.id);
+        else selecionadosEq.delete(chk.dataset.id);
+        if (elChkTodos) {
+          elChkTodos.checked = filtrados.length > 0 && filtrados.every(eq => selecionadosEq.has(eq.id));
+        }
+        atualizarBotaoExcluirLote();
+      });
+    });
 
     elTbody.querySelectorAll('.btn-editar-eq').forEach(btn => {
       btn.addEventListener('click', () => abrirModalEquipamento(btn.dataset.id));
@@ -159,6 +190,20 @@
       btn.addEventListener('click', () => {
         const eq = todosEquipamentos.find(e => e.id === btn.dataset.id);
         if (eq) abrirModalQR([eq]);
+      });
+    });
+    elTbody.querySelectorAll('.btn-excluir-eq').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm(`Deseja realmente excluir o equipamento ${btn.dataset.sn}?`)) return;
+        try {
+          await api.excluirEquipamento(btn.dataset.id);
+          selecionadosEq.delete(btn.dataset.id);
+          atualizarBotaoExcluirLote();
+          mostrarMsg('success', 'Excluído', `Equipamento ${btn.dataset.sn} removido do inventário.`);
+          await carregarEquipamentos();
+        } catch (err) {
+          mostrarMsg('error', 'Erro ao excluir', err.message);
+        }
       });
     });
   }
@@ -316,6 +361,32 @@
   elFiltroLocal.addEventListener('change', aplicarFiltros);
   elFiltroAuditar.addEventListener('change', aplicarFiltros);
   elFiltroStatus.addEventListener('change', aplicarFiltros);
+
+  if (elChkTodos) {
+    elChkTodos.addEventListener('change', () => {
+      filtrados.forEach(eq => {
+        if (elChkTodos.checked) selecionadosEq.add(eq.id);
+        else selecionadosEq.delete(eq.id);
+      });
+      atualizarBotaoExcluirLote();
+      renderizarTabela();
+    });
+  }
+
+  elBtnExcluirLote.addEventListener('click', async () => {
+    const qtd = selecionadosEq.size;
+    if (qtd === 0) return;
+    if (!confirm(`Deseja realmente excluir os ${qtd} equipamento(s) selecionado(s)?`)) return;
+    try {
+      const res = await api.excluirEquipamentosLote(Array.from(selecionadosEq));
+      selecionadosEq.clear();
+      atualizarBotaoExcluirLote();
+      mostrarMsg('success', 'Exclusão concluída', `${res.excluidos} equipamento(s) removido(s) do inventário.`);
+      await carregarEquipamentos();
+    } catch (err) {
+      mostrarMsg('error', 'Erro na exclusão em lote', err.message);
+    }
+  });
 
   document.getElementById('btnNovoEquipamento').addEventListener('click', () => abrirModalEquipamento());
   document.getElementById('btnFecharEqModal').addEventListener('click', () => eqModal.classList.remove('open'));
