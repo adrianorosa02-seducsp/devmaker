@@ -112,7 +112,11 @@ O módulo será integrado à sidebar de `cadastros/index.html` sob a categoria *
 - **`auditoria_itens`:** `id`, `auditoria_id`, `equipamento_id`, `status_conferencia` (`pendente`, `ok`, `emprestado_externo`, `ausente`), `conferido_em`, `solicitacao_id` (se emprestado).
 
 ### `termos_ocorrencia`
-- `id`, `auditoria_id` (FK), `escola_id`, `protocolo`, `data_ocorrencia`, `auditor_nome`, `local_auditado`, `equipamentos_ausentes_json`, `observacao`, `status` (`aberto`, `resolvido`).
+- `id`, `auditoria_id` (FK), `escola_id`, `protocolo`, `tipo_ocorrencia` (`ausencia_auditoria` | `devolucao_sem_baixa`), `data_ocorrencia`, `auditor_nome`, `local_auditado`, `equipamentos_ausentes_json`, `observacao`, `status` (`aberto` | `em_analise` | `resolvido`), `numero_bo`, `numero_patrimonio`, `resolucao_tipo`, `resolucao_observacao`, `resolvido_por`, `resolvido_em`.
+
+### Coleta Rápida Mobile (`cadastros/coleta_qrcode.html` + `.js`)
+- Aplicação standalone exclusiva para celular usando `html5-qrcode`, com feedbacks sonoro, tátil (vibração) e visual (verde/amarelo/vermelho) e exibição em tempo real dos equipamentos efetivamente lidos.
+- Itens bipados que constem como emprestados geram alerta amarelo (`Consta como emprestado para Prof. X`) e registram ocorrência de `devolucao_sem_baixa`.
 
 ---
 

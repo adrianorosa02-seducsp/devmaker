@@ -70,8 +70,7 @@
   }
 
   function montarUrlMobile() {
-    const base = new URL('index.html', window.location.href);
-    base.searchParams.set('modulo', 'inventario_auditoria.html');
+    const base = new URL('coleta_qrcode.html', window.location.href);
     base.searchParams.set('escola_id', api.getEscolaAtual());
     if (elFiltroLocal.value) base.searchParams.set('local', elFiltroLocal.value);
     if (elFiltroTipo.value) base.searchParams.set('tipo', elFiltroTipo.value);

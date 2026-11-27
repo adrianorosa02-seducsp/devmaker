@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Coleta Rápida QR Code - Escola do Futuro</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; }
+    .topbar {
+      background: #1e293b;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar h1 { margin: 0; font-size: 1rem; color: #fff; }
+    .topbar .sub { font-size: 0.76rem; color: #94a3b8; }
+    .container { max-width: 560px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+    select, input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+
+    /* Feedback Banner */
+    .feedback-banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+      animation: popIn 0.2s ease;
+    }
+    .feedback-banner.ok { display: block; background: #14532d; border: 1px solid #22c55e; color: #dcfce7; }
+    .feedback-banner.warn { display: block; background: #78350f; border: 1px solid #f59e0b; color: #fef3c7; }
+    .feedback-banner.err { display: block; background: #7f1d1d; border: 1px solid #ef4444; color: #fee2e2; }
+    @keyframes popIn { from { transform: scale(0.97); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+
+    #readerBox {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid #334155;
+    }
+    .placar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .placar-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .placar-box .num { font-size: 1.4rem; font-weight: 800; }
+    .placar-box .lbl { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; }
+
+    .read-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      margin-bottom: 8px;
+    }
+    .read-item.warn { border-color: #f59e0b; background: rgba(120, 53, 15, 0.35); }
+    .tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-ok { background: #16a34a; color: #fff; }
+    .tag-warn { background: #f59e0b; color: #0f172a; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1><i class="fa-solid fa-qrcode" style="color:#38bdf8;"></i> Coleta Rápida QR Code</h1>
+      <div class="sub" id="lblEscolaAtiva">Carregando escola...</div>
+    </div>
+    <a href="index.html" style="color:#94a3b8; text-decoration:none; font-size:0.85rem;">
+      <i class="fa-solid fa-house"></i> Painel
+    </a>
+  </header>
+
+  <div class="container">
+    <!-- Setup -->
+    <div id="setupCard" class="card">
+      <label>Escola</label>
+      <select id="coletaEscola"></select>
+
+      <label>Local Padrão (opcional)</label>
+      <select id="coletaLocal">
+        <option value="">Todos os Locais</option>
+      </select>
+
+      <label>Tipo de Equipamento (opcional)</label>
+      <select id="coletaTipo">
+        <option value="">Todos os Tipos</option>
+      </select>
+
+      <label>Auditor</label>
+      <input type="text" id="coletaAuditor" value="Adriano Justino Rosa">
+
+      <button id="btnIniciarColeta" class="btn btn-primary">
+        <i class="fa-solid fa-camera"></i> Iniciar Coleta com Câmera
+      </button>
+    </div>
+
+    <!-- Coleta Ativa -->
+    <div id="ativaSection" style="display:none;">
+      <div id="feedbackBanner" class="feedback-banner"></div>
+
+      <div class="placar">
+        <div class="placar-box">
+          <div class="num" id="numLidos" style="color:#4ade80;">0</div>
+          <div class="lbl">Lidos (OK)</div>
+        </div>
+        <div class="placar-box">
+          <div class="num" id="numEsperados" style="color:#38bdf8;">0</div>
+          <div class="lbl">Esperados</div>
+        </div>
+        <div class="placar-box">
+          <div class="num" id="numFaltam" style="color:#fbbf24;">0</div>
+          <div class="lbl">Restantes</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px;">
+        <div id="readerBox"></div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <input type="text" id="inputManualSn" placeholder="Digitar SN / Nº se necessário..." style="margin-bottom:0; flex:1;">
+          <button id="btnBiparManual" class="btn btn-secondary" style="width:auto; padding:10px 14px;">
+            <i class="fa-solid fa-check"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:0.95rem;"><i class="fa-solid fa-list-check"></i> Equipamentos Lidos</strong>
+          <button id="btnFinalizarColeta" class="btn btn-success" style="width:auto; padding:8px 14px; font-size:0.85rem;">
+            <i class="fa-solid fa-flag-checkered"></i> Finalizar Leituras
+          </button>
+        </div>
+        <div id="listaLidosContainer" style="font-size:0.86rem; color:#94a3b8;">
+          Aguardando a primeira leitura de QR Code...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ocorrência ao Finalizar -->
+  <div id="ocoModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin:0 0 8px 0; color:#f87171;">
+        <i class="fa-solid fa-triangle-exclamation"></i> Equipamentos Não Lidos (<span id="ocoQtd">0</span>)
+      </h3>
+      <p style="font-size:0.85rem; color:#cbd5e1; margin-top:0;">
+        Os itens abaixo não foram bipados. Ao confirmar, será gravado um <strong>Termo de Ocorrência</strong> no banco.
+      </p>
+      <div id="ocoLista" style="background:#0f172a; border:1px solid #7f1d1d; border-radius:8px; padding:10px; font-size:0.84rem; margin-bottom:12px;"></div>
+      <label>Observação da Ocorrência</label>
+      <textarea id="ocoObs" rows="3" placeholder="Ex: Não localizado na bancada após a aula..."></textarea>
+      <div style="display:flex; gap:8px;">
+        <button id="btnVoltarColeta" class="btn btn-secondary">Continuar Lendo</button>
+        <button id="btnConfirmarOco" class="btn btn-danger">Gravar Ocorrência</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="inventario_api.js"></script>
+  <script src="coleta_qrcode.js"></script>
+</body>
+</html>

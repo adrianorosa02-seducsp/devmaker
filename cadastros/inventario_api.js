@@ -420,7 +420,53 @@ window.InventarioAPI = (function () {
     }
 
     if (aud.emprestados_ids.includes(eq.id)) {
-      return { status: 'emprestado', equipamento: eq, mensagem: `Item ${eq.numero || eq.sn} consta como EMPRESTADO nesta auditoria.` };
+      const termoAtivo = db.termos.find(t =>
+        t.escola_id === aud.escola_id &&
+        (t.status_termo === 'ativo' || t.status_termo === 'devolvido_parcial') &&
+        t.itens.some(i => i.equipamento_id === eq.id && !i.devolvido)
+      );
+      const respNome = termoAtivo ? termoAtivo.responsavel_nome : 'Responsável não identificado';
+
+      // Evita duplicar ocorrência para o mesmo equipamento na mesma auditoria
+      const jaGerou = db.ocorrencias.some(o =>
+        o.auditoria_id === aud.id &&
+        o.tipo_ocorrencia === 'devolucao_sem_baixa' &&
+        o.equipamentos_ausentes.some(x => x.id === eq.id)
+      );
+
+      let ocorrenciaGerada = null;
+      if (!jaGerou) {
+        ocorrenciaGerada = {
+          id: gerarId('oco'),
+          escola_id: aud.escola_id,
+          auditoria_id: aud.id,
+          protocolo: gerarProtocolo('OCOR'),
+          tipo_ocorrencia: 'devolucao_sem_baixa',
+          data_ocorrencia: new Date().toISOString(),
+          auditor_nome: aud.auditor_nome,
+          local_auditado: aud.filtro_local,
+          tipo_auditado: aud.filtro_tipo,
+          observacao: `Equipamento bipado na escola constando como emprestado para ${respNome} (${termoAtivo ? termoAtivo.protocolo : 'sem termo'}). Possível devolução sem notificação ao responsável.`,
+          equipamentos_ausentes: [{ id: eq.id, sn: eq.sn, numero: eq.numero, tipo: eq.tipo, local_padrao: eq.local_padrao }],
+          status: 'aberto',
+          numero_bo: '',
+          numero_patrimonio: eq.numero || '',
+          resolucao_tipo: '',
+          resolucao_observacao: '',
+          resolvido_por: '',
+          resolvido_em: null
+        };
+        db.ocorrencias.unshift(ocorrenciaGerada);
+        saveDB(db);
+      }
+
+      return {
+        status: 'emprestado',
+        equipamento: eq,
+        responsavel_nome: respNome,
+        ocorrencia: ocorrenciaGerada,
+        mensagem: `Consta como emprestado para ${respNome}. Ocorrência registrada (devolução sem notificar o responsável).`
+      };
     }
 
     if (!aud.pendentes_ids.includes(eq.id)) {
@@ -465,13 +511,20 @@ window.InventarioAPI = (function () {
       escola_id: aud.escola_id,
       auditoria_id: aud.id,
       protocolo: gerarProtocolo('OCOR'),
+      tipo_ocorrencia: 'ausencia_auditoria',
       data_ocorrencia: new Date().toISOString(),
       auditor_nome: aud.auditor_nome,
       local_auditado: aud.filtro_local,
       tipo_auditado: aud.filtro_tipo,
       observacao: observacaoOcorrencia || 'Equipamentos não localizados durante a auditoria diária.',
       equipamentos_ausentes: ausentes.map(e => ({ id: e.id, sn: e.sn, numero: e.numero, tipo: e.tipo, local_padrao: e.local_padrao })),
-      status: 'aberto'
+      status: 'aberto',
+      numero_bo: '',
+      numero_patrimonio: '',
+      resolucao_tipo: '',
+      resolucao_observacao: '',
+      resolvido_por: '',
+      resolvido_em: null
     };
 
     db.ocorrencias.unshift(ocorrencia);
@@ -485,6 +538,33 @@ window.InventarioAPI = (function () {
       return requestAPI(`/inventario/ocorrencias?escola_id=${escolaId}`);
     }
     return loadDB().ocorrencias.filter(o => o.escola_id === escolaId);
+  }
+
+  async function atualizarOcorrencia(ocorrenciaId, dados) {
+    if (!isMockMode()) {
+      return requestAPI(`/inventario/ocorrencias/${ocorrenciaId}`, {
+        method: 'PUT',
+        body: JSON.stringify(dados)
+      });
+    }
+    const db = loadDB();
+    const idx = db.ocorrencias.findIndex(o => o.id === ocorrenciaId);
+    if (idx === -1) throw new Error('Ocorrência não encontrada.');
+
+    const atual = db.ocorrencias[idx];
+    const atualizado = {
+      ...atual,
+      status: dados.status || atual.status,
+      numero_bo: dados.numero_bo !== undefined ? dados.numero_bo.trim() : (atual.numero_bo || ''),
+      numero_patrimonio: dados.numero_patrimonio !== undefined ? dados.numero_patrimonio.trim() : (atual.numero_patrimonio || ''),
+      resolucao_tipo: dados.resolucao_tipo !== undefined ? dados.resolucao_tipo : (atual.resolucao_tipo || ''),
+      resolucao_observacao: dados.resolucao_observacao !== undefined ? dados.resolucao_observacao.trim() : (atual.resolucao_observacao || ''),
+      resolvido_por: dados.resolvido_por !== undefined ? dados.resolvido_por.trim() : (atual.resolvido_por || ''),
+      resolvido_em: dados.status === 'resolvido' ? (atual.resolvido_em || new Date().toISOString()) : atual.resolvido_em
+    };
+    db.ocorrencias[idx] = atualizado;
+    saveDB(db);
+    return atualizado;
   }
 
   // =========================================================================
@@ -655,6 +735,7 @@ window.InventarioAPI = (function () {
     conferirItemAuditoria,
     finalizarAuditoria,
     listarOcorrencias,
+    atualizarOcorrencia,
     listarTermos,
     criarTermo,
     obterTermoPublico,
