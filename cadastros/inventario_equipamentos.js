@@ -240,10 +240,11 @@
     const linhas = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const lista = [];
     linhas.forEach((linha, idx) => {
-      const sep = linha.includes('\t') ? '\t' : ';';
+      const sep = linha.includes('\t') ? '\t' : (linha.includes(';') ? ';' : ',');
       const cols = linha.split(sep).map(c => c.trim());
       if (idx === 0 && cols[0].toUpperCase() === 'SN') return; // ignora cabeçalho
       if (!cols[0]) return;
+      const audFlag = cols[6] !== undefined ? cols[6] : 'S';
       lista.push({
         sn: cols[0],
         numero: cols[1] || '',
@@ -251,7 +252,7 @@
         nota_fiscal: cols[3] || '',
         curso: cols[4] || '',
         local_padrao: cols[5] || 'Laboratório Maker',
-        auditar_diario: cols[6] !== undefined ? cols[6] : 'S',
+        auditar_diario: ['S', 'SIM', 'TRUE', '1'].includes(String(audFlag).toUpperCase()),
         user_aluno: cols[7] || ''
       });
     });
