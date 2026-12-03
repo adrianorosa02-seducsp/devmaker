@@ -60,6 +60,9 @@ jobs:
             criar_index('$RA_DIR', '📂 Meus Projetos - RA ${{ vars.ALUNO_RA }}', True)
             "
 
+      - name: Limpar arquivos internos antes do envio
+        run: rm -rf .git .github .agents .vscode
+
       - name: Enviar HTML/CSS para o Servidor
         uses: appleboy/scp-action@v0.1.7
         with:
