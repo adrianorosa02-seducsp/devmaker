@@ -1,0 +1,11 @@
+{
+  "name": "devmaker",
+  "displayName": "Inetz — Devmaker (Sistema Escolar)",
+  "description": "Equipe Inetz Soluções Inteligentes para o projeto devmaker (SPA Escolar, Gestão de Chamadas, Grade Horária, Inventário e Integração FastAPI/SEDUC).",
+  "author": "Inetz Soluções Inteligentes",
+  "suggestedPrompts": [
+    "Atuar como @pm e especificar uma nova funcionalidade no módulo de inventário ou painel de aulas",
+    "Acionar @architect e @engineer para implementar uma nova tela na SPA cadastros/",
+    "Usar a skill gestao-escolar para revisar ou evoluir o fluxo de frequência e grade horária"
+  ]
+}

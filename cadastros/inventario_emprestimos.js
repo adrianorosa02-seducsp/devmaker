@@ -112,11 +112,19 @@
             </div>
             ${t.assinatura_email ? `<div style="font-size:0.8rem; color:#166534; margin-bottom:8px;"><i class="fa-brands fa-google"></i> Assinado por ${t.assinatura_email} em ${new Date(t.assinatura_data).toLocaleString('pt-BR')}</div>` : ''}
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              ${t.status_termo === 'aguardando_assinatura' ? `
+                <button class="emp-btn emp-btn-primary emp-btn-sm btn-qr-termo" data-id="${t.id}">
+                  <i class="fa-solid fa-qrcode"></i> QR Code Assinatura
+                </button>
+                <button class="emp-btn emp-btn-secondary emp-btn-sm btn-reenviar-email" data-id="${t.id}">
+                  <i class="fa-solid fa-envelope"></i> Reenviar E-mail
+                </button>
+              ` : ''}
               <button class="emp-btn emp-btn-secondary emp-btn-sm btn-copiar-link" data-link="${linkAssinatura}">
                 <i class="fa-solid fa-copy"></i> Copiar Link do Termo
               </button>
-              <a href="${linkAssinatura}" target="_blank" class="emp-btn emp-btn-primary emp-btn-sm" style="text-decoration:none;">
-                <i class="fa-solid fa-external-link-alt"></i> Abrir Termo / Assinar
+              <a href="${linkAssinatura}" target="_blank" class="emp-btn emp-btn-secondary emp-btn-sm" style="text-decoration:none;">
+                <i class="fa-solid fa-external-link-alt"></i> Abrir Termo
               </a>
               ${(t.status_termo === 'ativo' || t.status_termo === 'devolvido_parcial') && pendentesDevolucao > 0 ? `
                 <button class="emp-btn emp-btn-success emp-btn-sm btn-abrir-devolucao" data-id="${t.id}">
@@ -127,6 +135,27 @@
           </div>
         `;
       }).join('');
+
+      container.querySelectorAll('.btn-qr-termo').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const termo = termos.find(x => x.id === btn.dataset.id);
+          if (termo) abrirModalQrAssinatura(termo);
+        });
+      });
+
+      container.querySelectorAll('.btn-reenviar-email').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const res = await api.reenviarEmailTermo(btn.dataset.id);
+            mostrarMsg(res.enviado ? 'success' : 'error', res.enviado ? 'E-mail reenviado!' : 'E-mail não enviado', res.mensagem);
+          } catch (err) {
+            mostrarMsg('error', 'Erro ao reenviar', err.message);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
 
       container.querySelectorAll('.btn-copiar-link').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -195,10 +224,107 @@
       document.getElementById('empQtdSelecionados').textContent = '0';
       document.getElementById('formNovoTermo').reset();
       elFormCard.style.display = 'none';
-      mostrarMsg('success', `Termo ${termo.protocolo} gerado!`, 'Copie o link abaixo ou abra o termo para assinatura digital com Google SEDUC.');
+      const msgEmail = termo.email_mensagem ? ` ${termo.email_mensagem}` : '';
+      mostrarMsg('success', `Termo ${termo.protocolo} gerado!`, `Peça ao solicitante para ler o QR Code ou assinar pelo link enviado por e-mail.${msgEmail}`);
       await carregarTermos();
+      await abrirModalQrAssinatura(termo);
     } catch (err) {
       mostrarMsg('error', 'Erro ao criar termo', err.message);
+    }
+  });
+
+  // =========================================================================
+  // MODAL QR CODE + POLLING DE ASSINATURA + REENVIO DE E-MAIL
+  // =========================================================================
+  let qrPollingTimer = null;
+  let qrTermoAtual = null;
+  const elQrModal = document.getElementById('qrAssinaturaModal');
+
+  function carregarLibQRCode() {
+    return new Promise((resolve, reject) => {
+      if (window.QRCode) return resolve();
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('Falha ao carregar biblioteca QRCode.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function fecharModalQrAssinatura() {
+    if (qrPollingTimer) {
+      clearInterval(qrPollingTimer);
+      qrPollingTimer = null;
+    }
+    qrTermoAtual = null;
+    if (elQrModal) elQrModal.classList.remove('open');
+  }
+
+  async function abrirModalQrAssinatura(termo) {
+    if (!elQrModal || !termo) return;
+    fecharModalQrAssinatura();
+    qrTermoAtual = termo;
+
+    const linkAssinatura = new URL(`termo_assinatura.html?token=${encodeURIComponent(termo.token_assinatura)}`, window.location.href).href;
+    document.getElementById('qrSubtitulo').innerHTML = `<strong>${termo.protocolo}</strong> &bull; ${termo.responsavel_nome} (${termo.responsavel_email})`;
+    document.getElementById('qrEmailStatus').innerHTML = termo.email_mensagem
+      ? `<i class="fa-solid fa-envelope"></i> ${termo.email_mensagem}`
+      : `<i class="fa-solid fa-envelope"></i> Destinatário institucional: <strong>${termo.responsavel_email}</strong>`;
+    document.getElementById('btnQrAbrirTermo').href = linkAssinatura;
+
+    const canvasBox = document.getElementById('qrTermoCanvas');
+    canvasBox.innerHTML = '';
+    try {
+      await carregarLibQRCode();
+      new window.QRCode(canvasBox, {
+        text: linkAssinatura,
+        width: 210,
+        height: 210,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff'
+      });
+    } catch (err) {
+      canvasBox.innerHTML = `<span style="color:#dc2626; font-size:0.85rem;">${err.message}</span>`;
+    }
+
+    elQrModal.classList.add('open');
+
+    // Polling leve para atualizar a tela assim que o solicitante assinar no celular
+    qrPollingTimer = setInterval(async () => {
+      try {
+        const atualizado = await api.obterTermoPublico(termo.token_assinatura);
+        if (atualizado && atualizado.status_termo !== 'aguardando_assinatura') {
+          fecharModalQrAssinatura();
+          mostrarMsg('success', `Termo ${atualizado.protocolo} assinado!`, `Assinado digitalmente por ${atualizado.assinatura_nome || atualizado.assinatura_email}.`);
+          await carregarDisponiveis();
+          await carregarTermos();
+        }
+      } catch {
+        // ignora falhas momentâneas de rede durante polling
+      }
+    }, 4000);
+  }
+
+  document.getElementById('btnFecharQrModal').addEventListener('click', fecharModalQrAssinatura);
+  document.getElementById('btnQrCopiarLink').addEventListener('click', async () => {
+    if (!qrTermoAtual) return;
+    const link = new URL(`termo_assinatura.html?token=${encodeURIComponent(qrTermoAtual.token_assinatura)}`, window.location.href).href;
+    await navigator.clipboard.writeText(link);
+    document.getElementById('qrEmailStatus').innerHTML = '<i class="fa-solid fa-check" style="color:#16a34a;"></i> Link copiado para a área de transferência!';
+  });
+  document.getElementById('btnQrReenviarEmail').addEventListener('click', async () => {
+    if (!qrTermoAtual) return;
+    const btn = document.getElementById('btnQrReenviarEmail');
+    btn.disabled = true;
+    try {
+      const res = await api.reenviarEmailTermo(qrTermoAtual.id);
+      document.getElementById('qrEmailStatus').innerHTML = res.enviado
+        ? `<i class="fa-solid fa-circle-check" style="color:#16a34a;"></i> ${res.mensagem}`
+        : `<i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i> ${res.mensagem}`;
+    } catch (err) {
+      document.getElementById('qrEmailStatus').innerHTML = `<i class="fa-solid fa-circle-xmark" style="color:#dc2626;"></i> ${err.message}`;
+    } finally {
+      btn.disabled = false;
     }
   });
 

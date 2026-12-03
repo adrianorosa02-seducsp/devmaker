@@ -7,8 +7,8 @@
 window.InventarioConfig = {
   ESCOLA_ID: localStorage.getItem('inventario_escola_id') || 'c83b5925-3c67-43d7-8ccf-7b72ff4dd479',
   URL_BASE: 'https://geduc.inetz.com.br',
-  // Substitua pelo seu Client ID do Google Cloud Console (OAuth 2.0 Web)
-  GOOGLE_CLIENT_ID: localStorage.getItem('inventario_google_client_id') || 'SEU_GOOGLE_CLIENT_ID.apps.googleusercontent.com',
+  // Client ID do Google Cloud Console (OAuth 2.0 Web)
+  GOOGLE_CLIENT_ID: localStorage.getItem('inventario_google_client_id') || '444414247762-pma1jb9maunblvd2haqlqvre9qh62bmq.apps.googleusercontent.com',
   DOMINIOS_PERMITIDOS: ['prof.educacao.sp.gov.br', 'servidor.educacao.sp.gov.br']
 };
 
@@ -16,6 +16,7 @@ window.InventarioAPI = (function () {
   const STORAGE_KEY = 'escola_futuro_inventario_db_v3';
   const MOCK_FLAG_KEY = 'inventario_modo_mock';
   const ESCOLA_STORAGE_KEY = 'inventario_escola_id';
+  const ESCOLA_NOME_KEY = 'inventario_escola_nome';
 
   const ESCOLAS_DEMO = [
     {
@@ -40,10 +41,60 @@ window.InventarioAPI = (function () {
     return id;
   }
 
-  function setEscolaAtual(escolaId) {
+  function setEscolaAtual(escolaId, escolaNome) {
     if (!escolaId) return;
     localStorage.setItem(ESCOLA_STORAGE_KEY, escolaId);
     window.InventarioConfig.ESCOLA_ID = escolaId;
+    if (escolaNome) {
+      localStorage.setItem(ESCOLA_NOME_KEY, escolaNome);
+    }
+  }
+
+  function getEscolaNomeAtual() {
+    const salvo = localStorage.getItem(ESCOLA_NOME_KEY);
+    if (salvo) return salvo;
+    const id = getEscolaAtual();
+    const demo = ESCOLAS_DEMO.find(e => e.id === id);
+    return demo ? demo.nome : 'Unidade Escolar';
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /**
+   * Padrão oficial de cabeçalho para todos os relatórios e termos do sistema.
+   */
+  function renderCabecalhoRelatorio({ titulo, escolaNome, protocolo = '', acaoDireitaHtml = '' } = {}) {
+    const nomeEscola = escapeHtml(escolaNome || getEscolaNomeAtual());
+    const tituloSeguro = escapeHtml(titulo || 'Relatório');
+    const protocoloSeguro = protocolo ? `<div style="font-weight:700; color:#2563eb; font-size:0.95rem;">${escapeHtml(protocolo)}</div>` : '';
+    const emitidoEm = new Date().toLocaleString('pt-BR');
+
+    return `
+      <div class="relatorio-header-padrao" style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:2px solid #e2e8f0; padding-bottom:14px; margin-bottom:20px;">
+        <div>
+          <div style="font-size:0.78rem; color:#64748b; text-transform:uppercase; font-weight:700; letter-spacing:0.04em;">
+            ESCOLA DO FUTURO &bull; SEDUC SP
+          </div>
+          <div style="font-size:1rem; color:#334155; font-weight:600; margin-top:2px;">
+            ${nomeEscola}
+          </div>
+          <h2 style="margin:4px 0 0 0; font-size:1.35rem; color:#0f172a; line-height:1.25;">
+            ${tituloSeguro}
+          </h2>
+        </div>
+        <div style="text-align:right; flex-shrink:0;">
+          ${protocoloSeguro}
+          <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">Emitido em ${emitidoEm}</div>
+          ${acaoDireitaHtml}
+        </div>
+      </div>
+    `;
   }
 
   async function listarEscolas() {
@@ -53,10 +104,9 @@ window.InventarioAPI = (function () {
     return ESCOLAS_DEMO;
   }
 
-  // Por padrão inicia em modo simulação até que o backend /inventario esteja publicado no devprovas
+  // Conecta na API FastAPI (geduc.inetz.com.br) por padrão; pode ser alternado para Simulação Local na UI
   function isMockMode() {
-    const val = localStorage.getItem(MOCK_FLAG_KEY);
-    return val === null ? true : val === 'true';
+    return localStorage.getItem(MOCK_FLAG_KEY) === 'true';
   }
 
   function setMockMode(enabled) {
@@ -219,7 +269,12 @@ window.InventarioAPI = (function () {
   async function listarEquipamentos(filtros = {}) {
     const escolaId = filtros.escola_id || getEscolaAtual();
     if (!isMockMode()) {
-      const params = new URLSearchParams({ escola_id: escolaId, ...filtros });
+      const params = new URLSearchParams({ escola_id: escolaId });
+      Object.entries(filtros).forEach(([k, v]) => {
+        if (k !== 'escola_id' && v !== undefined && v !== null && v !== '') {
+          params.set(k, String(v));
+        }
+      });
       return requestAPI(`/inventario/equipamentos?${params.toString()}`);
     }
     const db = loadDB();
@@ -662,6 +717,18 @@ window.InventarioAPI = (function () {
     return termo;
   }
 
+  async function reenviarEmailTermo(termoId) {
+    if (!isMockMode()) {
+      return requestAPI(`/inventario/termos/${termoId}/reenviar-email`, {
+        method: 'POST'
+      });
+    }
+    return {
+      enviado: false,
+      mensagem: 'Modo simulação local: o disparo SMTP funciona apenas conectado à API de produção.'
+    };
+  }
+
   async function assinarTermoGoogle(token, { id_token, email, nome, sub }) {
     const emailLower = (email || '').trim().toLowerCase();
     const dominio = emailLower.split('@')[1] || '';
@@ -756,6 +823,8 @@ window.InventarioAPI = (function () {
     listarEscolas,
     getEscolaAtual,
     setEscolaAtual,
+    getEscolaNomeAtual,
+    renderCabecalhoRelatorio,
     listarEquipamentos,
     salvarEquipamento,
     importarEquipamentosLote,
@@ -769,6 +838,7 @@ window.InventarioAPI = (function () {
     listarTermos,
     criarTermo,
     obterTermoPublico,
+    reenviarEmailTermo,
     assinarTermoGoogle,
     devolverItensTermo,
     resetarDemoDB

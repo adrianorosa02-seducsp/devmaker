@@ -28,6 +28,13 @@
   async function carregarOcorrencias() {
     try {
       todas = await api.listarOcorrencias();
+      const elPrintHeader = document.getElementById('ocoPrintHeader');
+      if (elPrintHeader && typeof api.renderCabecalhoRelatorio === 'function') {
+        elPrintHeader.innerHTML = api.renderCabecalhoRelatorio({
+          titulo: 'Relatório de Ocorrências Patrimoniais',
+          escolaNome: todas[0]?.escola_nome
+        });
+      }
       atualizarKPIs();
       aplicarFiltros();
     } catch (err) {

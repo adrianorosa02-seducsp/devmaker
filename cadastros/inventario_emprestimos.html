@@ -210,6 +210,33 @@
       </div>
     </div>
 
+    <!-- Modal QR Code Assinatura -->
+    <div id="qrAssinaturaModal" class="emp-modal-backdrop">
+      <div class="emp-modal" style="max-width:460px; text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0;"><i class="fa-solid fa-qrcode" style="color:#2563eb;"></i> Assinar no Celular</h3>
+          <button type="button" id="btnFecharQrModal" class="emp-btn emp-btn-secondary emp-btn-sm"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p id="qrSubtitulo" style="font-size:0.86rem; color:#475569; margin:0 0 12px 0;"></p>
+        <div id="qrTermoCanvas" style="display:inline-flex; padding:14px; background:#fff; border:1px solid #cbd5e1; border-radius:12px; margin-bottom:12px;"></div>
+        <div id="qrEmailStatus" style="font-size:0.82rem; color:#334155; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; margin-bottom:10px;"></div>
+        <div id="qrPollingStatus" style="font-size:0.8rem; color:#b45309; margin-bottom:14px;">
+          <i class="fa-solid fa-spinner fa-spin"></i> Aguardando assinatura do solicitante...
+        </div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
+          <button type="button" id="btnQrCopiarLink" class="emp-btn emp-btn-secondary emp-btn-sm">
+            <i class="fa-solid fa-copy"></i> Copiar Link
+          </button>
+          <button type="button" id="btnQrReenviarEmail" class="emp-btn emp-btn-primary emp-btn-sm">
+            <i class="fa-solid fa-envelope"></i> Reenviar E-mail
+          </button>
+          <a id="btnQrAbrirTermo" href="#" target="_blank" class="emp-btn emp-btn-success emp-btn-sm" style="text-decoration:none;">
+            <i class="fa-solid fa-external-link-alt"></i> Abrir Termo
+          </a>
+        </div>
+      </div>
+    </div>
+
     <script src="inventario_emprestimos.js"></script>
   </div>
 </body>

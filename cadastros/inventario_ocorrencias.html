@@ -112,7 +112,16 @@
       <span class="current">Relatório de Ocorrências</span>
     </div>
 
-    <div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+    <style>
+      .oco-only-print { display: none; }
+      @media print {
+        .oco-only-print { display: block !important; }
+      }
+    </style>
+
+    <div id="ocoPrintHeader" class="oco-only-print"></div>
+
+    <div class="page-header no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
       <div>
         <div class="page-title-row">
           <i class="fa-solid fa-file-circle-exclamation" style="color:#dc2626;"></i>

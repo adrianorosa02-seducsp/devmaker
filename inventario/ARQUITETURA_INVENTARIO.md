@@ -148,3 +148,14 @@ O módulo será integrado à sidebar de `cadastros/index.html` sob a categoria *
 ## 4. Estratégia de Implementação (Front-end primeiro)
 
 - Criar os módulos na SPA (`cadastros/`) com uma camada de serviço dedicada (`cadastros/inventario_api.js`) configurada para `https://geduc.inetz.com.br` e com **modo Mock/LocalStorage** ativável para testes locais imediatos na porta `3000` antes do deploy no `devprovas`.
+
+---
+
+## 5. Padrão Oficial de Cabeçalho para Relatórios e Termos
+
+Todo relatório, termo ou documento imprimível/PDF criado neste projeto **deve** utilizar o helper centralizado `window.InventarioAPI.renderCabecalhoRelatorio({ titulo, escolaNome, protocolo, acaoDireitaHtml })` (definido em `cadastros/inventario_api.js`), garantindo a identidade institucional uniforme:
+
+1. **Linha 1 (Institucional):** `ESCOLA DO FUTURO • SEDUC SP`
+2. **Linha 2 (Unidade Escolar):** `<Nome da Escola>` — obtido prioritariamente do objeto retornado pela API (`escola_nome`) ou, na falta dele, do seletor global de escola (`InventarioAPI.getEscolaNomeAtual()`).
+3. **Linha 3 (Título/Objetivo do Relatório):** ex.: `Termo de Responsabilidade de Equipamentos`, `Relatório de Ocorrências Patrimoniais`.
+4. **Bloco direito:** protocolo (quando aplicável), data/hora de emissão e botão de impressão (`.no-print`).

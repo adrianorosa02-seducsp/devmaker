@@ -266,7 +266,7 @@ async function inicializarSeletorEscolaHeader() {
   const escolaObj = escolas.find(e => e.id === escolaAtualId) || escolas[0];
   selEscola.value = escolaObj.id;
   if (lblEscola) lblEscola.textContent = escolaObj.nome;
-  if (window.InventarioAPI) window.InventarioAPI.setEscolaAtual(escolaObj.id);
+  if (window.InventarioAPI) window.InventarioAPI.setEscolaAtual(escolaObj.id, escolaObj.nome);
 
   trigger.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -289,7 +289,7 @@ async function inicializarSeletorEscolaHeader() {
     localStorage.setItem('escola_perfil_atual', novoPerfil);
 
     if (window.InventarioAPI) {
-      window.InventarioAPI.setEscolaAtual(novaEscolaId);
+      window.InventarioAPI.setEscolaAtual(novaEscolaId, novaEscolaNome);
     }
 
     dropdown.style.display = 'none';
