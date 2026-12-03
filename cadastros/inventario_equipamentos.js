@@ -398,6 +398,23 @@
 
   document.getElementById('btnImprimirQRs').addEventListener('click', () => abrirModalQR(filtrados));
   document.getElementById('btnFecharQrModal').addEventListener('click', () => qrPrintModal.classList.remove('open'));
+  document.getElementById('btnImprimirModalQR').addEventListener('click', () => {
+    document.body.classList.add('printing-qr');
+    window.print();
+  });
+
+  if (!window.__qrPrintListenersBound) {
+    window.__qrPrintListenersBound = true;
+    window.addEventListener('beforeprint', () => {
+      const modal = document.getElementById('qrPrintModal');
+      if (modal && modal.classList.contains('open')) {
+        document.body.classList.add('printing-qr');
+      }
+    });
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('printing-qr');
+    });
+  }
 
   atualizarBotaoModo();
   carregarEquipamentos();
